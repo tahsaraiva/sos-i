@@ -1,0 +1,14 @@
+<div class="p-4">
+  <h1 class="text-xl font-bold mb-4">Todas as Ordens de Serviço</h1>
+  
+  <div *ngFor="let os of todasOs" class="border p-4 rounded mb-3">
+    <p><strong>ID:</strong> {{ os.id }}</p>
+    <p><strong>Setor:</strong> {{ os.setor }}</p>
+    <p><strong>Máquina:</strong> {{ os.maquina }}</p>
+    <p><strong>Descrição:</strong> {{ os.descricao }}</p>
+    <p><strong>Prioridade:</strong> {{ os.prioridade }}</p>
+    <p><strong>Status:</strong> {{ os.status }}</p>
+    <p><strong>Técnico:</strong> {{ os.tecnico || '-' }}</p>
+    <p><strong>Data Abertura:</strong> {{ os.dataAbertura | date:'short' }}</p>
+  </div>
+</div>

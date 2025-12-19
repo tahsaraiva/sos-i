@@ -1,8 +1,18 @@
 import { Component } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  template: `<h1 class="text-center text-2xl mt-10">Dashboard</h1>`
+  imports: [CommonModule], // importante para *ngIf
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css']
 })
-export class DashboardComponent {}
+export class DashboardComponent {
+  constructor(private auth: AuthService) {}
+
+  get role() {
+    return this.auth.getUserRole();
+  }
+}

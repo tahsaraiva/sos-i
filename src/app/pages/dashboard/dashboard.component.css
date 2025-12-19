@@ -1,0 +1,77 @@
+/* src/app/pages/dashboard/dashboard.component.css */
+
+/* Container principal da dashboard */
+.dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 2rem;
+  font-family: Arial, sans-serif;
+  background-color: #f5f5f5;
+  min-height: 100vh;
+}
+
+/* Título da Dashboard */
+.dashboard-title {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #1f2937; /* cinza escuro */
+  margin-bottom: 1rem;
+}
+
+/* Container dos cards */
+.cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Card individual */
+.card {
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  flex: 1 1 200px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Título do card */
+.card-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #111827; /* quase preto */
+  margin-bottom: 0.5rem;
+}
+
+/* Valor do card */
+.card-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #2563eb; /* azul */
+}
+
+/* Texto secundário no card */
+.card-subtitle {
+  font-size: 0.875rem;
+  color: #6b7280; /* cinza médio */
+  margin-top: 0.25rem;
+}
+
+/* Card por tipo de usuário */
+.admin-card {
+  border-left: 4px solid #f97316; /* laranja */
+}
+
+.tecnico-card {
+  border-left: 4px solid #10b981; /* verde */
+}
+
+.operador-card {
+  border-left: 4px solid #3b82f6; /* azul */
+}

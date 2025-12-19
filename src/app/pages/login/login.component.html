@@ -1,10 +1,8 @@
-export type Role = 'ADMIN' | 'TECNICO' | 'OPERADOR';
-
-export interface User {
-  id: number;
-  nome: string;
-  email: string;
-  senha: string;
-  role: Role;
-  ativo: boolean;
-}
+<div class="login-container">
+  <form class="login-card" (ngSubmit)="login()">
+    <h1>Login</h1>
+    <input type="email" [(ngModel)]="email" name="email" placeholder="Email" />
+    <input type="password" [(ngModel)]="senha" name="senha" placeholder="Senha" />
+    <button type="submit">Entrar</button>
+  </form>
+</div>

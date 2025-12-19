@@ -1,0 +1,24 @@
+/* Centraliza o form na tela */
+.login-container {
+  @apply flex justify-center items-center h-screen bg-gray-100;
+}
+
+/* Card do formulário */
+.login-card {
+  @apply bg-white p-6 rounded shadow-md w-80;
+}
+
+/* Título do form */
+.login-card h1 {
+  @apply text-xl font-bold mb-4 text-center;
+}
+
+/* Inputs */
+.login-card input {
+  @apply w-full mb-3 p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
+/* Botão */
+.login-card button {
+  @apply w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600 transition-colors;
+}

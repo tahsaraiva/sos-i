@@ -1,14 +1,23 @@
-import { Injectable } from '@angular/core';
-import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+// src/app/core/guards/auth.guard.ts
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-@Injectable({ providedIn: 'root' })
-export class AuthGuard implements CanActivate {
-  constructor(private authService: AuthService, private router: Router) {}
+export const authGuard: CanActivateFn = (route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
 
-  canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean {
-    if (this.authService.isAuthenticated()) return true;
-    this.router.navigate(['/login']);
+  if (!auth.isAuthenticated()) {
+    router.navigate(['/login']);
     return false;
   }
-}
+
+  // Se a rota tiver dados de roles, checa o role do usuário
+  const roles = route.data?.['roles'] as Array<string>;
+  if (roles && !roles.includes(auth.getUserRole())) {
+    router.navigate(['/access-denied']);
+    return false;
+  }
+
+  return true;
+};

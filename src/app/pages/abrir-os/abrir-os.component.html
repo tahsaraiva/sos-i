@@ -1,0 +1,19 @@
+<div class="max-w-md mx-auto mt-10 p-6 bg-white rounded shadow-md">
+  <h1 class="text-xl font-bold mb-4">Abrir Ordem de Serviço</h1>
+  
+  <input type="text" [(ngModel)]="maquina" placeholder="Máquina/Equipamento"
+         class="w-full mb-3 p-2 border rounded" />
+  
+  <textarea [(ngModel)]="problema" placeholder="Descrição do problema"
+            class="w-full mb-3 p-2 border rounded"></textarea>
+  
+  <select [(ngModel)]="prioridade" class="w-full mb-3 p-2 border rounded">
+    <option value="BAIXA">Baixa</option>
+    <option value="MEDIA">Média</option>
+    <option value="ALTA">Alta</option>
+  </select>
+
+  <button (click)="criarOs()" class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">
+    Criar OS
+  </button>
+</div>
