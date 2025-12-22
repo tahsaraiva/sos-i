@@ -1,9 +1,8 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms'; // necessário para ngModel
+import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { DashboardService } from '../../services/dashboard.service';
 import { OrdensService } from '../../services/ordens.service';
 import { NavbarComponent } from '../../shared/components/navbar/navbar.component';
 
@@ -19,9 +18,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   ordens: any[] = [];
-  ordensFiltradas: any[] = [];
-
-  metricas: any = {}; // pode tipar melhor se quiser
 
   tecnicos = [
     { nome: 'Carlos' },
@@ -29,14 +25,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { nome: 'João' }
   ];
 
+  metricas = {
+    osAbertas: 0,
+    osEmAndamento: 0,
+    osConcluidas: 0,
+    mediaTempoAtendimento: 5
+  };
+
   isLoading = true;
   error: string | null = null;
 
-  constructor(
-    private dashboardService: DashboardService,
-    private ordensService: OrdensService,
-    private cd: ChangeDetectorRef
-  ) {}
+  constructor(private ordensService: OrdensService) {}
 
   ngOnInit(): void {
     this.carregarOrdens();
@@ -49,45 +48,65 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   carregarOrdens(): void {
     this.isLoading = true;
+
     this.ordensService.getOrdens()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ordens => {
-          this.ordens = ordens;
-          this.cd.detectChanges();
+          this.ordens = ordens ?? [];
+          this.calcularMetricas();
           this.isLoading = false;
         },
-        error: err => {
+        error: () => {
           this.error = 'Erro ao carregar ordens';
           this.isLoading = false;
         }
       });
   }
 
-  filtrarPorStatus(status: string): void {
-    this.ordensFiltradas = this.ordens.filter(o => o.status === status);
+  calcularMetricas(): void {
+    this.metricas.osAbertas =
+      this.ordens.filter(o => o.status === 'aberta').length;
+
+    this.metricas.osEmAndamento =
+      this.ordens.filter(o => o.status === 'em_andamento').length;
+
+    this.metricas.osConcluidas =
+      this.ordens.filter(o => o.status === 'concluida').length;
   }
 
-  recarregar(): void {
-    this.carregarOrdens();
-    this.ordensFiltradas = [];
+  formatarTempo(horas: number): string {
+    if (horas < 1) return `${Math.round(horas * 60)} min`;
+    if (horas < 24) return `${horas.toFixed(1)} h`;
+    return `${Math.floor(horas / 24)}d`;
   }
 
-  // ======================
-  // OS ABERTAS
-  // ======================
-  getOrdensAbertas(): any[] {
-    return this.ordens.filter(o => o.status === 'aberta');
+  // ==========================
+  // OS SEM TÉCNICO (FIXO)
+  // ==========================
+  getOsSemTecnico(): any[] {
+    return this.ordens.filter(os => !os.tecnico);
   }
 
+  atribuirTecnico(os: any, tecnicoNome: string): void {
+    os.tecnico = tecnicoNome;
+    console.log(`Técnico ${tecnicoNome} atribuído à OS ${os.id}`);
+  }
+
+  // ==========================
+  // AGRUPAR OS ABERTAS POR TÉCNICO
+  // ==========================
   getOrdensAbertasPorTecnico() {
     const grupos: { [key: string]: any[] } = {};
 
-    this.getOrdensAbertas().forEach(os => {
-      const tecnico = os.tecnico || this.tecnicos[os.id % this.tecnicos.length].nome;
-      if (!grupos[tecnico]) grupos[tecnico] = [];
-      grupos[tecnico].push(os);
-    });
+    this.ordens
+      .filter(o => o.status === 'aberta' && o.tecnico)
+      .forEach(os => {
+        if (!grupos[os.tecnico]) {
+          grupos[os.tecnico] = [];
+        }
+        grupos[os.tecnico].push(os);
+      });
 
     return Object.keys(grupos).map(tecnico => ({
       tecnico,
@@ -101,17 +120,5 @@ export class DashboardComponent implements OnInit, OnDestroy {
       : status === 'em_andamento'
       ? 'bg-yellow-500'
       : 'bg-green-500';
-  }
-
-  alterarTecnico(os: any, tecnicoNome: string) {
-    os.tecnico = tecnicoNome;
-    console.log(`Técnico da OS ${os.id} alterado para ${tecnicoNome}`);
-    // Aqui você pode chamar backend para persistir a alteração
-  }
-
-  formatarTempo(horas: number): string {
-    if (horas < 1) return `${Math.round(horas * 60)} min`;
-    if (horas < 24) return `${horas.toFixed(1)} h`;
-    return `${Math.floor(horas / 24)}d`;
   }
 }
