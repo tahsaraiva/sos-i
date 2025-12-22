@@ -1,16 +1,6 @@
+<app-navbar></app-navbar>
+
 <div class="min-h-screen bg-gray-100 p-4">
-  <!-- Navbar -->
-  <nav class="flex items-center justify-between bg-white p-4 shadow-md">
-    <div class="text-xl font-bold text-gray-700">Execução de OS</div>
-    <div class="flex items-center space-x-4">
-      <span class="hidden md:block text-gray-600">{{ tecnicoEmail }}</span>
-      <button (click)="logout()" class="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors" title="Sair">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-10V5" />
-        </svg>
-      </button>
-    </div>
-  </nav>
 
   <!-- Cards de Resumo -->
   <div class="mt-6 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -74,11 +64,14 @@
           <tr *ngIf="osVisualizadaId === os.id" class="bg-gray-50">
             <td colspan="5" class="px-4 py-2">
               <div class="border rounded p-4 space-y-2 bg-white shadow-sm">
+
+                <!-- Informações básicas da OS -->
                 <p><strong>Descrição:</strong> {{ os.descricao }}</p>
                 <p><strong>Categoria:</strong> {{ os.categoria }}</p>
                 <p><strong>Data Abertura:</strong> {{ formatarData(os.dataAbertura) }}</p>
                 <p *ngIf="os.dataInicio"><strong>Data Início:</strong> {{ formatarData(os.dataInicio) }}</p>
                 <p *ngIf="os.dataConclusao"><strong>Data Conclusão:</strong> {{ formatarData(os.dataConclusao) }}</p>
+
                 <div *ngIf="os.observacoes.length > 0">
                   <strong>Observações:</strong>
                   <ul class="list-disc ml-5 mt-1">
@@ -87,6 +80,38 @@
                     </li>
                   </ul>
                 </div>
+
+                <!-- Informações Técnicas adicionadas via modal -->
+                <div class="mt-3 border-t pt-3 space-y-1" *ngIf="os.causa || os.acoes || os.pecas || os.tempoGasto">
+                  <h4 class="font-semibold text-gray-700">Informações Técnicas</h4>
+
+                  <p *ngIf="os.causa">
+                    <strong>Causa do problema:</strong>
+                    {{ os.causa }}
+                  </p>
+
+                  <p *ngIf="os.acoes">
+                    <strong>Ações tomadas:</strong>
+                    {{ os.acoes }}
+                  </p>
+
+                  <p *ngIf="os.pecas">
+                    <strong>Peças trocadas:</strong>
+                    {{ os.pecas }}
+                  </p>
+
+                  <p *ngIf="os.tempoGasto">
+                    <strong>Tempo gasto:</strong>
+                    {{ os.tempoGasto }}h
+                  </p>
+
+                  <p *ngIf="os.status">
+                    <strong>Status:</strong>
+                    {{ getStatusText(os.status) }}
+                  </p>
+                </div>
+
+                <!-- Botões -->
                 <div class="mt-2 flex space-x-2">
                   <button *ngIf="os.status !== 'concluida'" (click)="iniciarOS(os)" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors">
                     Iniciar
@@ -95,11 +120,64 @@
                     Editar
                   </button>
                 </div>
+
               </div>
             </td>
           </tr>
         </ng-container>
       </tbody>
     </table>
+  </div>
+</div>
+
+<!-- MODAL DE EDIÇÃO DA OS -->
+<div
+  *ngIf="modalAberto"
+  class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+
+  <div class="bg-white rounded-lg shadow-lg w-full max-w-lg p-6">
+    <h2 class="text-xl font-bold mb-4">Editar Ordem de Serviço</h2>
+
+    <div class="space-y-3">
+
+      <div>
+        <label class="block text-sm font-medium">Causa do problema</label>
+        <textarea [(ngModel)]="osEditando.causa" class="w-full border rounded p-2" rows="2"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium">Ações tomadas</label>
+        <textarea [(ngModel)]="osEditando.acoes" class="w-full border rounded p-2" rows="2"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium">Peças trocadas</label>
+        <input type="text" [(ngModel)]="osEditando.pecas" class="w-full border rounded p-2" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium">Tempo gasto (horas)</label>
+        <input type="number" [(ngModel)]="osEditando.tempoGasto" class="w-full border rounded p-2" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium">Status da OS</label>
+        <select [(ngModel)]="osEditando.status" class="w-full border rounded p-2">
+          <option value="aberta">Pendente</option>
+          <option value="em_andamento">Em andamento</option>
+          <option value="concluida">Concluída</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="flex justify-end space-x-2 mt-6">
+      <button (click)="fecharModal()" class="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">
+        Cancelar
+      </button>
+      <button (click)="salvarEdicao()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+        Salvar
+      </button>
+    </div>
   </div>
 </div>

@@ -1,16 +1,15 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { DashboardService } from '../../services/dashboard.service';
-import { OrdensService, OrdemServico } from '../../services/ordens.service';
-import { DashboardData, DashboardMetrics } from '../../models/ordem-servico.model';
+import { OrdensService } from '../../services/ordens.service';
 import { NavbarComponent } from '../../shared/components/navbar/navbar.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [CommonModule, FormsModule, NavbarComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -18,28 +17,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  // Dashboard
-  dashboardData: DashboardData | null = null;
-  metricas: DashboardMetrics | null = null;
+  ordens: any[] = [];
 
-  // Ordens de serviço
-  ordens: OrdemServico[] = [];
-  ordensFiltradas: OrdemServico[] = [];
-  statusSelecionado: 'aberta' | 'em_andamento' | 'concluida' | null = null;
+  tecnicos = [
+    { nome: 'Carlos' },
+    { nome: 'Ana' },
+    { nome: 'João' }
+  ];
 
-  // UI
-  isLoading: boolean = true;
+  metricas = {
+    osAbertas: 0,
+    osEmAndamento: 0,
+    osConcluidas: 0,
+    mediaTempoAtendimento: 5
+  };
+
+  isLoading = true;
   error: string | null = null;
 
-  constructor(
-    private dashboardService: DashboardService,
-    private ordensService: OrdensService,
-    private cd: ChangeDetectorRef
-  ) {}
+  constructor(private ordensService: OrdensService) {}
 
   ngOnInit(): void {
-    console.log('🔵 Dashboard iniciado');
-    this.carregarDashboard();
     this.carregarOrdens();
   }
 
@@ -48,81 +46,79 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-    // Dashboard (métricas)
-  
-  carregarDashboard(): void {
+  carregarOrdens(): void {
     this.isLoading = true;
-    this.error = null;
 
-    this.dashboardService
-      .getDashboardDataMock()
+    this.ordensService.getOrdens()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (data) => {
-          this.dashboardData = data;
-          this.metricas = data.metricas;
+        next: ordens => {
+          this.ordens = ordens ?? [];
+          this.calcularMetricas();
           this.isLoading = false;
-          this.cd.detectChanges();
         },
-        error: (err) => {
-          console.error(err);
-          this.error = 'Erro ao carregar dashboard';
+        error: () => {
+          this.error = 'Erro ao carregar ordens';
           this.isLoading = false;
-          this.cd.detectChanges();
         }
       });
   }
 
-  // Ordens de Serviço
+  calcularMetricas(): void {
+    this.metricas.osAbertas =
+      this.ordens.filter(o => o.status === 'aberta').length;
 
-  carregarOrdens(): void {
-    this.ordensService
-      .getOrdens()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(ordens => {
-        this.ordens = ordens;
-        this.cd.detectChanges();
-      });
+    this.metricas.osEmAndamento =
+      this.ordens.filter(o => o.status === 'em_andamento').length;
+
+    this.metricas.osConcluidas =
+      this.ordens.filter(o => o.status === 'concluida').length;
   }
 
-  filtrarPorStatus(status: 'aberta' | 'em_andamento' | 'concluida'): void {
-    this.statusSelecionado = status;
-    this.ordensFiltradas = this.ordens.filter(os => os.status === status);
-  }
-
-  limparFiltro(): void {
-    this.statusSelecionado = null;
-    this.ordensFiltradas = [];
-  }
-
-  // Utilidades
- 
   formatarTempo(horas: number): string {
-    if (horas < 1) {
-      return `${Math.round(horas * 60)} min`;
-    }
+    if (horas < 1) return `${Math.round(horas * 60)} min`;
+    if (horas < 24) return `${horas.toFixed(1)} h`;
+    return `${Math.floor(horas / 24)}d`;
+  }
 
-    if (horas < 24) {
-      return `${horas.toFixed(1)} h`;
-    }
+  // ==========================
+  // OS SEM TÉCNICO (FIXO)
+  // ==========================
+  getOsSemTecnico(): any[] {
+    return this.ordens.filter(os => !os.tecnico);
+  }
 
-    const dias = Math.floor(horas / 24);
-    const horasRestantes = Math.round(horas % 24);
-    return `${dias}d ${horasRestantes}h`;
+  atribuirTecnico(os: any, tecnicoNome: string): void {
+    os.tecnico = tecnicoNome;
+    console.log(`Técnico ${tecnicoNome} atribuído à OS ${os.id}`);
+  }
+
+  // ==========================
+  // AGRUPAR OS ABERTAS POR TÉCNICO
+  // ==========================
+  getOrdensAbertasPorTecnico() {
+    const grupos: { [key: string]: any[] } = {};
+
+    this.ordens
+      .filter(o => o.status === 'aberta' && o.tecnico)
+      .forEach(os => {
+        if (!grupos[os.tecnico]) {
+          grupos[os.tecnico] = [];
+        }
+        grupos[os.tecnico].push(os);
+      });
+
+    return Object.keys(grupos).map(tecnico => ({
+      tecnico,
+      ordens: grupos[tecnico]
+    }));
   }
 
   getCorStatus(status: string): string {
-    const cores: { [key: string]: string } = {
-      aberta: 'bg-blue-500',
-      em_andamento: 'bg-yellow-500',
-      concluida: 'bg-green-500'
-    };
-
-    return cores[status] || 'bg-gray-500';
-  }
-
-  recarregar(): void {
-    this.carregarDashboard();
-    this.limparFiltro();
+    return status === 'aberta'
+      ? 'bg-blue-500'
+      : status === 'em_andamento'
+      ? 'bg-yellow-500'
+      : 'bg-green-500';
   }
 }
