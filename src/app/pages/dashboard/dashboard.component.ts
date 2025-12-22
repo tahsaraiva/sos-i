@@ -1,16 +1,16 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms'; // necessário para ngModel
 import { Subject, takeUntil } from 'rxjs';
 
 import { DashboardService } from '../../services/dashboard.service';
-import { OrdensService, OrdemServico } from '../../services/ordens.service';
-import { DashboardData, DashboardMetrics } from '../../models/ordem-servico.model';
+import { OrdensService } from '../../services/ordens.service';
 import { NavbarComponent } from '../../shared/components/navbar/navbar.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [CommonModule, FormsModule, NavbarComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -18,17 +18,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  // Dashboard
-  dashboardData: DashboardData | null = null;
-  metricas: DashboardMetrics | null = null;
+  ordens: any[] = [];
+  ordensFiltradas: any[] = [];
 
-  // Ordens de serviço
-  ordens: OrdemServico[] = [];
-  ordensFiltradas: OrdemServico[] = [];
-  statusSelecionado: 'aberta' | 'em_andamento' | 'concluida' | null = null;
+  metricas: any = {}; // pode tipar melhor se quiser
 
-  // UI
-  isLoading: boolean = true;
+  tecnicos = [
+    { nome: 'Carlos' },
+    { nome: 'Ana' },
+    { nome: 'João' }
+  ];
+
+  isLoading = true;
   error: string | null = null;
 
   constructor(
@@ -38,8 +39,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    console.log('🔵 Dashboard iniciado');
-    this.carregarDashboard();
     this.carregarOrdens();
   }
 
@@ -48,81 +47,71 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-    // Dashboard (métricas)
-  
-  carregarDashboard(): void {
+  carregarOrdens(): void {
     this.isLoading = true;
-    this.error = null;
-
-    this.dashboardService
-      .getDashboardDataMock()
+    this.ordensService.getOrdens()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (data) => {
-          this.dashboardData = data;
-          this.metricas = data.metricas;
-          this.isLoading = false;
+        next: ordens => {
+          this.ordens = ordens;
           this.cd.detectChanges();
+          this.isLoading = false;
         },
-        error: (err) => {
-          console.error(err);
-          this.error = 'Erro ao carregar dashboard';
+        error: err => {
+          this.error = 'Erro ao carregar ordens';
           this.isLoading = false;
-          this.cd.detectChanges();
         }
       });
   }
 
-  // Ordens de Serviço
-
-  carregarOrdens(): void {
-    this.ordensService
-      .getOrdens()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(ordens => {
-        this.ordens = ordens;
-        this.cd.detectChanges();
-      });
-  }
-
-  filtrarPorStatus(status: 'aberta' | 'em_andamento' | 'concluida'): void {
-    this.statusSelecionado = status;
-    this.ordensFiltradas = this.ordens.filter(os => os.status === status);
-  }
-
-  limparFiltro(): void {
-    this.statusSelecionado = null;
-    this.ordensFiltradas = [];
-  }
-
-  // Utilidades
- 
-  formatarTempo(horas: number): string {
-    if (horas < 1) {
-      return `${Math.round(horas * 60)} min`;
-    }
-
-    if (horas < 24) {
-      return `${horas.toFixed(1)} h`;
-    }
-
-    const dias = Math.floor(horas / 24);
-    const horasRestantes = Math.round(horas % 24);
-    return `${dias}d ${horasRestantes}h`;
-  }
-
-  getCorStatus(status: string): string {
-    const cores: { [key: string]: string } = {
-      aberta: 'bg-blue-500',
-      em_andamento: 'bg-yellow-500',
-      concluida: 'bg-green-500'
-    };
-
-    return cores[status] || 'bg-gray-500';
+  filtrarPorStatus(status: string): void {
+    this.ordensFiltradas = this.ordens.filter(o => o.status === status);
   }
 
   recarregar(): void {
-    this.carregarDashboard();
-    this.limparFiltro();
+    this.carregarOrdens();
+    this.ordensFiltradas = [];
+  }
+
+  // ======================
+  // OS ABERTAS
+  // ======================
+  getOrdensAbertas(): any[] {
+    return this.ordens.filter(o => o.status === 'aberta');
+  }
+
+  getOrdensAbertasPorTecnico() {
+    const grupos: { [key: string]: any[] } = {};
+
+    this.getOrdensAbertas().forEach(os => {
+      const tecnico = os.tecnico || this.tecnicos[os.id % this.tecnicos.length].nome;
+      if (!grupos[tecnico]) grupos[tecnico] = [];
+      grupos[tecnico].push(os);
+    });
+
+    return Object.keys(grupos).map(tecnico => ({
+      tecnico,
+      ordens: grupos[tecnico]
+    }));
+  }
+
+  getCorStatus(status: string): string {
+    return status === 'aberta'
+      ? 'bg-blue-500'
+      : status === 'em_andamento'
+      ? 'bg-yellow-500'
+      : 'bg-green-500';
+  }
+
+  alterarTecnico(os: any, tecnicoNome: string) {
+    os.tecnico = tecnicoNome;
+    console.log(`Técnico da OS ${os.id} alterado para ${tecnicoNome}`);
+    // Aqui você pode chamar backend para persistir a alteração
+  }
+
+  formatarTempo(horas: number): string {
+    if (horas < 1) return `${Math.round(horas * 60)} min`;
+    if (horas < 24) return `${horas.toFixed(1)} h`;
+    return `${Math.floor(horas / 24)}d`;
   }
 }
