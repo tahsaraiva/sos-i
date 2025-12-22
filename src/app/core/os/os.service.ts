@@ -44,6 +44,7 @@ export class OsService {
   listarTodas(): Os[] {
     return this.osList;
   }
+
   criarOs(os: Omit<Os, 'id' | 'dataAbertura' | 'status'>) {
     this.osList.push({
       ...os,
@@ -58,5 +59,9 @@ export class OsService {
     if (index !== -1) {
       this.osList[index] = { ...this.osList[index], ...dados };
     }
-}
+  }
+
+  getHistorico(): Os[] {
+    return this.osList;
+  }
 }

@@ -1,62 +1,89 @@
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
-  template: `
-    <div class="flex justify-center items-center h-screen bg-gray-100">
-      <form class="bg-white p-6 rounded shadow-md w-80" (ngSubmit)="login()">
-        <h1 class="text-2xl font-bold mb-4 text-center">Login</h1>
-
-        <label class="block mb-2 font-semibold">Email</label>
-        <input
-          type="email"
-          [(ngModel)]="email"
-          name="email"
-          placeholder="Digite seu email"
-          class="w-full mb-3 p-2 border rounded"
-        />
-
-        <label class="block mb-2 font-semibold">Senha</label>
-        <input
-          type="password"
-          [(ngModel)]="senha"
-          name="senha"
-          placeholder="Digite sua senha"
-          class="w-full mb-4 p-2 border rounded"
-        />
-
-        <button
-          type="submit"
-          class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600"
-        >
-          Entrar
-        </button>
-      </form>
-    </div>
-  `,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
   email = '';
   senha = '';
+  erro = '';
+  loading = false;
 
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {
+    // Se já estiver autenticado, redireciona
+    if (this.authService.isAuthenticated()) {
+      this.redirecionarPorRole();
+    }
+  }
 
+  // Método chamado pelo formulário
   login() {
+    // Validações
     if (!this.email || !this.senha) {
-      return alert('Preencha todos os campos!');
+      this.erro = 'Preencha todos os campos';
+      return;
     }
 
-    const user = this.authService.login(this.email, this.senha);
+    if (!this.email.includes('@')) {
+      this.erro = 'Email inválido';
+      return;
+    }
 
-    // Redireciona conforme o papel do usuário
-    if (user.role === 'ADMIN') this.router.navigate(['/lista-os']);
-    else if (user.role === 'TECNICO') this.router.navigate(['/minhas-os']);
-    else this.router.navigate(['/abrir-os']);
+    this.loading = true;
+    this.erro = '';
+
+    // Simula um delay
+    setTimeout(() => {
+      try {
+        // Faz o login
+        const user = this.authService.login(this.email, this.senha);
+        
+        console.log('🎉 Login bem-sucedido:', user);
+        
+        // Redireciona baseado no role
+        this.redirecionarPorRole();
+      } catch (error) {
+        console.error('Erro no login:', error);
+        this.erro = 'Erro ao fazer login';
+        this.loading = false;
+      }
+    }, 500);
+  }
+
+  // Redireciona baseado no role do usuário
+  private redirecionarPorRole() {
+    const role = this.authService.getUserRole();
+    
+    console.log('🔀 Redirecionando baseado no role:', role);
+    
+    switch (role) {
+      case 'ADMIN':
+        this.router.navigate(['/dashboard']);
+        break;
+      case 'TECNICO':
+        this.router.navigate(['/execucao-os']);
+        break;
+      case 'OPERADOR':
+        this.router.navigate(['/abrir-os']);
+        break;
+      default:
+        this.router.navigate(['/login']);
+    }
+  }
+
+  // Limpa mensagem de erro ao digitar
+  limparErro() {
+    this.erro = '';
   }
 }

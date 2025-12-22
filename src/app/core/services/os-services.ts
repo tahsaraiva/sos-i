@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable } from "@angular/core";
 
+// src/app/core/services/os.service.ts
 export interface Os {
   id: number;
   setor: string;
@@ -12,36 +13,38 @@ export interface Os {
   observacoes?: string;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class OsService {
-
   private osList: Os[] = [];
+  private historico: string[] = [];
 
-  // ✅ CRIAR OS
-  criarOs(os: Omit<Os, 'id' | 'status' | 'dataAbertura'>): void {
-    this.osList.push({
-      ...os,
-      id: Date.now(),
-      status: 'ABERTO',
-      dataAbertura: new Date()
-    });
-  }
-
-  // ✅ LISTAR TODAS AS OS
   listarTodas(): Os[] {
     return this.osList;
   }
 
-  // ✅ ATUALIZAR OS
-  atualizarOs(id: number, dados: Partial<Os>): void {
+  criarOs(os: Omit<Os, 'id' | 'dataAbertura' | 'status'>) {
+    const novaOs: Os = {
+      ...os,
+      id: Date.now(),
+      status: 'ABERTO',
+      dataAbertura: new Date()
+    };
+    this.osList.push(novaOs);
+    this.historico.push(`OS ${novaOs.id} criada com prioridade ${novaOs.prioridade}`);
+  }
+
+  atualizarOs(id: number, dados: Partial<Os>) {
     const index = this.osList.findIndex(o => o.id === id);
     if (index !== -1) {
-      this.osList[index] = {
-        ...this.osList[index],
-        ...dados
-      };
+      const osAnterior = { ...this.osList[index] };
+      this.osList[index] = { ...this.osList[index], ...dados };
+      this.historico.push(
+        `OS ${id} atualizada: Prioridade ${osAnterior.prioridade} → ${this.osList[index].prioridade}, Técnico: ${dados.tecnico || osAnterior.tecnico}`
+      );
     }
+  }
+
+  getHistorico(): string[] {
+    return this.historico;
   }
 }

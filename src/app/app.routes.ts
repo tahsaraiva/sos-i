@@ -1,4 +1,3 @@
-// src/app/app.routes.ts
 import { Routes } from '@angular/router';
 
 // Components Standalone
@@ -9,6 +8,7 @@ import { MinhasOsComponent } from './pages/minhas-os/minhas-os.component';
 import { GerenciarOsComponent } from './pages/gerenciar-os/gerenciar-os.component';
 import { AccessDeniedComponent } from './shared/components/access-denied/access-denied.component';
 import { ListaOsComponent } from './pages/lista-os/lista-os.component';
+import { ExecucaoOsComponent } from './pages/execucao-os/execucao-os.component';
 
 // Guards Standalone
 import { authGuard } from './core/auth/auth.guard';
@@ -59,7 +59,16 @@ export const routes: Routes = [
     data: { roles: ['ADMIN', 'TECNICO', 'OPERADOR'] } 
   },
 
+    // Rota para Execução de OS (Técnico)
+  { 
+    path: 'execucao-os', 
+    component: ExecucaoOsComponent, 
+    canActivate: [authGuard, roleGuard], 
+    data: { roles: ['TECNICO'] } 
+  },
+
   // Redirecionamentos padrão
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
+  
 ];

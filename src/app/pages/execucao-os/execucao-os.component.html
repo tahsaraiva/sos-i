@@ -1,0 +1,105 @@
+<div class="min-h-screen bg-gray-100 p-4">
+  <!-- Navbar -->
+  <nav class="flex items-center justify-between bg-white p-4 shadow-md">
+    <div class="text-xl font-bold text-gray-700">Execução de OS</div>
+    <div class="flex items-center space-x-4">
+      <span class="hidden md:block text-gray-600">{{ tecnicoEmail }}</span>
+      <button (click)="logout()" class="p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors" title="Sair">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1m0-10V5" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Cards de Resumo -->
+  <div class="mt-6 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="bg-blue-500 text-white p-4 rounded-lg flex items-center space-x-4 shadow">
+      <div class="text-3xl">📄</div>
+      <div>
+        <div class="text-sm font-semibold">OS Abertas</div>
+        <div class="text-2xl font-bold">{{ totalAbertas }}</div>
+      </div>
+    </div>
+    <div class="bg-yellow-400 text-gray-800 p-4 rounded-lg flex items-center space-x-4 shadow">
+      <div class="text-3xl">⏱️</div>
+      <div>
+        <div class="text-sm font-semibold">OS Em Andamento</div>
+        <div class="text-2xl font-bold">{{ totalEmAndamento }}</div>
+      </div>
+    </div>
+    <div class="bg-green-500 text-white p-4 rounded-lg flex items-center space-x-4 shadow">
+      <div class="text-3xl">✅</div>
+      <div>
+        <div class="text-sm font-semibold">OS Concluídas</div>
+        <div class="text-2xl font-bold">{{ totalConcluidas }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Ordens de Serviço -->
+  <div class="mt-6 bg-white p-4 rounded-lg shadow overflow-x-auto">
+    <table class="min-w-full table-auto border-collapse">
+      <thead>
+        <tr class="bg-gray-100">
+          <th class="px-4 py-2 text-left">OS</th>
+          <th class="px-4 py-2 text-left">Prioridade</th>
+          <th class="px-4 py-2 text-left">Status</th>
+          <th class="px-4 py-2 text-left">Técnico</th>
+          <th class="px-4 py-2 text-left">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngFor="let os of ordensFiltradas">
+          <!-- Linha principal da OS -->
+          <tr class="border-b hover:bg-gray-50 transition-colors">
+            <td class="px-4 py-2">{{ os.titulo }}</td>
+            <td class="px-4 py-2">{{ getPrioridadeIcon(os.prioridade) }} {{ os.prioridade | titlecase }}</td>
+            <td class="px-4 py-2">
+              <span [ngClass]="getStatusClass(os.status) + ' px-2 py-1 rounded-full text-sm'">
+                {{ getStatusText(os.status) }}
+              </span>
+            </td>
+            <td class="px-4 py-2">{{ tecnicoNome }}</td>
+            <td class="px-4 py-2">
+              <button
+                class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors"
+                (click)="verOrdemDetalhes(os.id)">
+                {{ osVisualizadaId === os.id ? 'Ocultar' : 'Ver' }}
+              </button>
+            </td>
+          </tr>
+
+          <!-- Linha de detalhes da OS -->
+          <tr *ngIf="osVisualizadaId === os.id" class="bg-gray-50">
+            <td colspan="5" class="px-4 py-2">
+              <div class="border rounded p-4 space-y-2 bg-white shadow-sm">
+                <p><strong>Descrição:</strong> {{ os.descricao }}</p>
+                <p><strong>Categoria:</strong> {{ os.categoria }}</p>
+                <p><strong>Data Abertura:</strong> {{ formatarData(os.dataAbertura) }}</p>
+                <p *ngIf="os.dataInicio"><strong>Data Início:</strong> {{ formatarData(os.dataInicio) }}</p>
+                <p *ngIf="os.dataConclusao"><strong>Data Conclusão:</strong> {{ formatarData(os.dataConclusao) }}</p>
+                <div *ngIf="os.observacoes.length > 0">
+                  <strong>Observações:</strong>
+                  <ul class="list-disc ml-5 mt-1">
+                    <li *ngFor="let obs of os.observacoes">
+                      [{{ formatarDataCurta(obs.data) }}] {{ obs.autor }}: {{ obs.texto }}
+                    </li>
+                  </ul>
+                </div>
+                <div class="mt-2 flex space-x-2">
+                  <button *ngIf="os.status !== 'concluida'" (click)="iniciarOS(os)" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 transition-colors">
+                    Iniciar
+                  </button>
+                  <button *ngIf="os.status === 'em_andamento'" (click)="abrirModal(os)" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 transition-colors">
+                    Editar
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+  </div>
+</div>

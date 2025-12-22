@@ -1,5 +1,140 @@
-<h1 class="text-2xl font-bold mb-6">Dashboard</h1>
+<!-- Navbar -->
+<app-navbar></app-navbar>
 
-<div *ngIf="role === 'ADMIN'">Conteúdo para Admin</div>
-<div *ngIf="role === 'TECNICO'">Conteúdo para Técnico</div>
-<div *ngIf="role === 'OPERADOR'">Conteúdo para Operador</div>
+<div class="min-h-screen bg-gray-50 p-6">
+
+  <!-- Header -->
+  <div class="mb-8">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-3xl font-bold text-gray-900">
+          Dashboard - Administrador
+        </h1>
+        <p class="text-gray-600 mt-1">
+          Visão geral das ordens de serviço
+        </p>
+      </div>
+
+      <button
+        (click)="recarregar()"
+        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        [disabled]="isLoading">
+        Atualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="flex justify-center items-center h-64">
+    <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600"></div>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !isLoading"
+       class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+    <p class="text-red-800">{{ error }}</p>
+  </div>
+
+  <!-- Conteúdo -->
+  <div *ngIf="!isLoading">
+
+    <!-- Cards de Métricas -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+
+      <!-- Abertas -->
+      <div
+        (click)="filtrarPorStatus('aberta')"
+        class="bg-blue-500 text-white rounded-xl shadow-sm p-6 border border-gray-200 hover:shadow-md transition-shadow">
+        <h3 class="text-sm font-medium mb-1">OS Abertas</h3>
+        <p class="text-3xl font-bold">{{ metricas?.osAbertas }}</p>
+      </div>
+
+      <!-- Em andamento -->
+      <div
+        (click)="filtrarPorStatus('em_andamento')"
+        class="bg-yellow-400 text-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 hover:shadow-md transition-shadow">
+        <h3 class="text-sm font-medium mb-1">OS em Andamento</h3>
+        <p class="text-3xl font-bold">{{ metricas?.osEmAndamento }}</p>
+      </div>
+
+      <!-- Concluídas -->
+      <div
+        (click)="filtrarPorStatus('concluida')"
+        class="bg-green-500 text-white rounded-xl shadow-sm p-6 border border-gray-200 hover:shadow-md transition-shadow">
+        <h3 class="text-sm font-medium mb-1">OS Concluídas</h3>
+        <p class="text-3xl font-bold">{{ metricas?.osConcluidas }}</p>
+      </div>
+
+      <!-- Tempo médio -->
+      <div class="bg-purple-500 text-white rounded-xl shadow-sm p-6 border border-gray-200 hover:shadow-md transition-shadow">
+        <h3 class="text-sm font-medium mb-1">Tempo Médio</h3>
+        <p class="text-3xl font-bold">
+        {{ formatarTempo(metricas?.mediaTempoAtendimento || 0) }}
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Lista de Ordens -->
+    <div *ngIf="ordensFiltradas.length > 0" class="mt-6">
+
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-gray-900">
+          Ordens de Serviço
+        </h2>
+
+        <button
+          (click)="limparFiltro()"
+          class="text-sm text-blue-600 hover:underline">
+          Limpar filtro
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div
+          *ngFor="let os of ordensFiltradas"
+          class="bg-white rounded-xl border p-5 shadow-sm hover:shadow-md transition">
+
+          <h3 class="font-semibold text-gray-900 mb-1">
+            {{ os.titulo }}
+          </h3>
+
+          <p class="text-sm text-gray-600 mb-3">
+            {{ os.descricao }}
+          </p>
+
+          <div class="text-sm text-gray-500 mb-2">
+            <strong>Cliente:</strong> {{ os.cliente }}
+          </div>
+
+          <div class="text-sm text-gray-500 mb-2">
+            <strong>Categoria:</strong> {{ os.categoria }}
+          </div>
+
+          <div class="flex justify-between items-center mt-3">
+            <span
+              class="px-3 py-1 text-xs rounded-full text-white"
+              [ngClass]="getCorStatus(os.status)">
+              {{ os.status }}
+            </span>
+
+            <span class="text-xs text-gray-500">
+              {{ os.dataAbertura | date:'dd/MM/yyyy' }}
+            </span>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Estado vazio -->
+    <div *ngIf="ordensFiltradas.length === 0" class="text-center py-12">
+      <p class="text-gray-500">
+        Clique em um card acima para visualizar as ordens de serviço.
+      </p>
+    </div>
+
+  </div>
+</div>
